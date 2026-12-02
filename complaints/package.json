@@ -1,0 +1,31 @@
+{
+  "name": "complaints-portal",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 4004",
+    "build": "next build",
+    "start": "next start -p 3004",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.2.5",
+    "@fontsource/noto-sans-arabic": "^5.2.6",
+    "@fontsource/noto-sans-bengali": "^5.2.5",
+    "@fontsource/noto-sans-devanagari": "^5.2.5",
+    "lucide-react": "^0.575.0",
+    "next": "^16.2.12",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "write-excel-file": "^4.1.1"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.6",
+    "@types/node": "^22.16.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "eslint": "^9.32.0",
+    "eslint-config-next": "^15.5.0",
+    "typescript": "^5.8.3"
+  }
+}

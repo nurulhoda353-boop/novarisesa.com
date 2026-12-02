@@ -4,6 +4,9 @@ from app.api.routes import (
     app_releases,
     auth,
     cms,
+    complaints,
+    complaints_public,
+    complaints_team,
     health,
     mail,
     muqeem,
@@ -41,4 +44,7 @@ api_router.include_router(novafin_admin.router, tags=["novafin"])
 api_router.include_router(novafin_vat.router, tags=["novafin"])
 api_router.include_router(muqeem.router, tags=["muqeem"])
 api_router.include_router(muqeem_team.router, tags=["muqeem"])
+api_router.include_router(complaints_public.router, tags=["complaints"])
+api_router.include_router(complaints_team.router, tags=["complaints"])
+api_router.include_router(complaints.router, tags=["complaints"])
 api_router.include_router(app_releases.router, tags=["app-releases"])

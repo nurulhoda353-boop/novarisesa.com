@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import engine
 from app.core.security import hash_password
+from app.services.complaints_seed import ensure_complaint_seed
 from app.models import (
     Permission,
     Requirement,
@@ -33,6 +34,10 @@ CMS_PERMISSIONS = {
     "muqeem.manage": "Enter, edit and archive Muqeem resident records",
     "muqeem.admin": "Permanently delete, bulk-import and view the history of Muqeem records, and manage Muqeem Editors and Admins",
     "muqeem.super": "Create and manage Muqeem Super Admins",
+    "complaints.view": "View worker complaints (identity of the reporter stays hidden)",
+    "complaints.manage": "Handle worker complaints: assign, reply, change status, record actions",
+    "complaints.admin": "See restricted complaints and reporter identity, configure sites and categories, reports, archive and delete",
+    "complaints.super": "Manage who can use the Worker Complaint Portal",
 }
 
 ROLE_PERMISSIONS = {
@@ -53,6 +58,9 @@ ROLE_PERMISSIONS = {
         "muqeem.view",
         "muqeem.manage",
         "muqeem.admin",
+        "complaints.view",
+        "complaints.manage",
+        "complaints.admin",
     },
     "accountant": {
         "novafin.view",
@@ -71,6 +79,10 @@ ROLE_PERMISSIONS = {
     "muqeem_editor": {"muqeem.view", "muqeem.manage"},
     "muqeem_admin": {"muqeem.view", "muqeem.manage", "muqeem.admin"},
     "muqeem_super_admin": {"muqeem.view", "muqeem.manage", "muqeem.admin", "muqeem.super"},
+    "complaints_viewer": {"complaints.view"},
+    "complaints_handler": {"complaints.view", "complaints.manage"},
+    "complaints_admin": {"complaints.view", "complaints.manage", "complaints.admin"},
+    "complaints_super_admin": {"complaints.view", "complaints.manage", "complaints.admin", "complaints.super"},
 }
 
 ROLE_DESCRIPTIONS = {
@@ -82,6 +94,10 @@ ROLE_DESCRIPTIONS = {
     "muqeem_editor": "Muqeem Control Editor: view, enter, edit and archive resident reports",
     "muqeem_admin": "Muqeem Control Admin: everything an Editor does, plus import, history, permanent delete and adding Editors and Admins",
     "muqeem_super_admin": "Muqeem Control Super Admin: everything an Admin does, plus creating and managing Super Admins",
+    "complaints_viewer": "Worker Complaints Viewer: read-only, reporter identity hidden",
+    "complaints_handler": "Worker Complaints Handler: reply to workers, change status, record corrective actions",
+    "complaints_admin": "Worker Complaints Admin: restricted cases, reporter identity, reports, sites, categories",
+    "complaints_super_admin": "Worker Complaints Super Admin: everything an Admin does, plus managing the team",
 }
 
 INITIAL_REQUIREMENTS = [
@@ -184,6 +200,7 @@ def bootstrap() -> None:
             role.permissions = [item for item in permissions if item.code in ROLE_PERMISSIONS[role_name]]
             roles[role_name] = role
         seed_requirements(db)
+        ensure_complaint_seed(db)
 
         if not settings.INITIAL_ADMIN_EMAIL or not settings.INITIAL_ADMIN_PASSWORD:
             return

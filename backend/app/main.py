@@ -32,12 +32,20 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         if (
             request.method not in {"GET", "HEAD", "OPTIONS"}
-            and request.url.path.startswith(
-                (
-                    f"{settings.API_V1_PREFIX}/cms",
-                    f"{settings.API_V1_PREFIX}/auth",
-                    f"{settings.API_V1_PREFIX}/mail",
-                    f"{settings.API_V1_PREFIX}/novafin",
+            and (
+                request.url.path.startswith(
+                    (
+                        f"{settings.API_V1_PREFIX}/cms",
+                        f"{settings.API_V1_PREFIX}/auth",
+                        f"{settings.API_V1_PREFIX}/mail",
+                        f"{settings.API_V1_PREFIX}/novafin",
+                    )
+                )
+                # Staff complaint routes are cookie-authenticated, so they get the same origin check; the
+                # public ones (workers submitting) have no cookie and are open to any origin by design.
+                or (
+                    request.url.path.startswith(f"{settings.API_V1_PREFIX}/complaints")
+                    and not request.url.path.startswith(f"{settings.API_V1_PREFIX}/complaints/public")
                 )
             )
         ):

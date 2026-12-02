@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, MessageSquareWarning } from "lucide-react";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useCmsAsset } from "@/lib/cms-content";
@@ -127,6 +127,17 @@ export function Hero() {
               >
                 <span data-cms-field="hero.cta" suppressContentEditableWarning>{t("hero.cta")}</span>
                 <ArrowUpRight className="h-4 w-4 transition-transform group-hover:rotate-45" />
+              </MagneticButton>
+              {/* Workers' direct line to management - opens the complaint form on complaints.novarisesa.com. */}
+              <MagneticButton
+                href="https://complaints.novarisesa.com/submit"
+                target="_blank"
+                rel="noopener noreferrer"
+                {...{ "data-cursor-label": "Complaint" }}
+                className="group rounded-full border border-white/35 bg-white/10 px-7 py-4 text-sm font-semibold text-white backdrop-blur-md hover:bg-white/20"
+              >
+                <MessageSquareWarning className="h-4 w-4" />
+                <span>{t("hero.complaintCta")}</span>
               </MagneticButton>
             </motion.div>
           </div>

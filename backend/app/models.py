@@ -13,8 +13,10 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Identity,
     Index,
     Integer,
+    LargeBinary,
     Numeric,
     String,
     Table,
@@ -1847,3 +1849,158 @@ class MuqeemRecord(UUIDMixin, TimestampMixin, Base):
     # Soft delete: archived records are hidden from the main list and can be restored.
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+
+
+# ---------------------------------------------------------------------------
+# Worker Complaint Portal (complaints.novarisesa.com)
+# ---------------------------------------------------------------------------
+
+
+class ComplaintSite(UUIDMixin, TimestampMixin, Base):
+    """A work site / camp. `code` is the short slug used in site-specific QR links."""
+
+    __tablename__ = "complaint_sites"
+
+    name: Mapped[str] = mapped_column(String(160), unique=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    region: Mapped[str] = mapped_column(String(120), default="")
+    # Names of the coordinators / supervisors working at this site (offered in the "against whom" list).
+    coordinators: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class ComplaintCategory(UUIDMixin, TimestampMixin, Base):
+    __tablename__ = "complaint_categories"
+
+    key: Mapped[str] = mapped_column(String(40), unique=True)
+    # {"en": ..., "bn": ..., "hi": ..., "ur": ..., "ar": ...}
+    labels: Mapped[dict[str, str]] = mapped_column(JSONB, default=dict)
+    icon: Mapped[str] = mapped_column(String(30), default="message")
+    default_priority: Mapped[str] = mapped_column(String(10), default="medium")
+    response_hours: Mapped[int] = mapped_column(Integer, default=24)
+    resolve_hours: Mapped[int] = mapped_column(Integer, default=168)
+    # Sensitive complaints (harassment, abuse, ...) are restricted to admins and their assigned handler.
+    is_sensitive: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Complaint(UUIDMixin, TimestampMixin, Base):
+    __tablename__ = "complaints"
+    __table_args__ = (
+        Index("ix_complaints_status", "status"),
+        Index("ix_complaints_created_at", "created_at"),
+    )
+
+    # Human case number for staff (NC-00042). Not a secret.
+    seq: Mapped[int] = mapped_column(BigInteger, Identity(always=False), unique=True)
+    # The reporter's private key to follow up (shown once on submit). Treat as a secret.
+    tracking_code: Mapped[str] = mapped_column(String(16), unique=True)
+
+    # named | confidential | anonymous
+    visibility: Mapped[str] = mapped_column(String(14), default="named")
+    reporter_name: Mapped[str | None] = mapped_column(String(160))
+    employee_id: Mapped[str | None] = mapped_column(String(40))
+    phone: Mapped[str | None] = mapped_column(String(40))
+    nationality: Mapped[str | None] = mapped_column(String(60))
+    job_title: Mapped[str | None] = mapped_column(String(80))
+    language: Mapped[str] = mapped_column(String(5), default="en")
+
+    site_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("complaint_sites.id", ondelete="SET NULL"))
+    site_name: Mapped[str] = mapped_column(String(160), default="")
+    category: Mapped[str] = mapped_column(String(40), default="other")
+    subject: Mapped[str] = mapped_column(String(200), default="")
+    description: Mapped[str] = mapped_column(Text, default="")
+    accused_name: Mapped[str | None] = mapped_column(String(160))
+    accused_role: Mapped[str | None] = mapped_column(String(40))
+    incident_date: Mapped[date | None] = mapped_column(Date)
+    incident_location: Mapped[str | None] = mapped_column(String(200))
+    witnesses: Mapped[str | None] = mapped_column(Text)
+    desired_outcome: Mapped[str | None] = mapped_column(Text)
+    is_ongoing: Mapped[bool] = mapped_column(Boolean, default=False)
+    safety_risk: Mapped[bool] = mapped_column(Boolean, default=False)
+    has_evidence: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    priority: Mapped[str] = mapped_column(String(10), default="medium")
+    status: Mapped[str] = mapped_column(String(20), default="new")
+    restricted: Mapped[bool] = mapped_column(Boolean, default=False)
+    source: Mapped[str] = mapped_column(String(14), default="web")
+    tags: Mapped[list[str]] = mapped_column(JSONB, default=list)
+
+    assigned_to_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    response_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    first_response_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_activity_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # The worker wrote back and nobody on staff has answered yet.
+    reporter_replied: Mapped[bool] = mapped_column(Boolean, default=False)
+    escalation_level: Mapped[int] = mapped_column(Integer, default=0)
+    escalated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    outcome: Mapped[str | None] = mapped_column(String(30))
+    resolution_summary: Mapped[str | None] = mapped_column(Text)
+    reporter_summary: Mapped[str | None] = mapped_column(Text)  # what the worker is told about the result
+    satisfaction_rating: Mapped[int | None] = mapped_column(Integer)
+    satisfaction_comment: Mapped[str | None] = mapped_column(Text)
+    reopen_count: Mapped[int] = mapped_column(Integer, default=0)
+
+    duplicate_of_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("complaints.id", ondelete="SET NULL"))
+    ip_hash: Mapped[str | None] = mapped_column(String(64))
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+
+
+class ComplaintEvent(UUIDMixin, Base):
+    """The case timeline: status changes, notes, messages to / from the worker, assignments, ..."""
+
+    __tablename__ = "complaint_events"
+
+    complaint_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("complaints.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(24))
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    actor_label: Mapped[str] = mapped_column(String(160), default="System")
+    body: Mapped[str] = mapped_column(Text, default="")
+    # Visible to the worker on the tracking page?
+    is_public: Mapped[bool] = mapped_column(Boolean, default=False)
+    meta: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class ComplaintAction(UUIDMixin, TimestampMixin, Base):
+    """A corrective / follow-up action decided for a complaint (warning, training, transfer, ...)."""
+
+    __tablename__ = "complaint_actions"
+
+    complaint_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("complaints.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    action_type: Mapped[str] = mapped_column(String(30), default="other")
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    due_date: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(14), default="open")  # open | in_progress | done | cancelled
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+
+
+class ComplaintFile(UUIDMixin, Base):
+    """Evidence. Stored in the database, not under /media, so it is never reachable without signing in."""
+
+    __tablename__ = "complaint_files"
+
+    complaint_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("complaints.id", ondelete="CASCADE"), index=True
+    )
+    filename: Mapped[str] = mapped_column(String(200))
+    mime: Mapped[str] = mapped_column(String(80))
+    size: Mapped[int] = mapped_column(Integer)
+    data: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    uploaded_by: Mapped[str] = mapped_column(String(10), default="reporter")  # reporter | staff
+    uploader_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
