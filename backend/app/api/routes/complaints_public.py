@@ -34,8 +34,9 @@ router = APIRouter(prefix="/complaints/public")
 DBSession = Annotated[Session, Depends(get_db)]
 
 MAX_FILES = 5
-MAX_FILE_BYTES = 8 * 1024 * 1024
-MAX_TOTAL_BYTES = 20 * 1024 * 1024
+# Phone videos are big: allow a short clip, but not unbounded.
+MAX_FILE_BYTES = 25 * 1024 * 1024
+MAX_TOTAL_BYTES = 60 * 1024 * 1024
 LANGUAGES = ("en", "bn", "hi", "ur", "ar")
 EVIDENCE_TYPES = {
     ".jpg": "image/jpeg",
@@ -46,6 +47,8 @@ EVIDENCE_TYPES = {
     ".pdf": "application/pdf",
     ".mp4": "video/mp4",
     ".webm": "video/webm",
+    ".mov": "video/quicktime",  # iPhone videos
+    ".3gp": "video/3gpp",  # older Android phones
 }
 REOPEN_WINDOW_DAYS = 30
 
@@ -123,20 +126,27 @@ async def read_evidence(files: list[UploadFile]) -> list[tuple[str, str, bytes]]
         suffix = "." + name.rsplit(".", 1)[-1].lower() if "." in name else ""
         mime = EVIDENCE_TYPES.get(suffix)
         if mime is None:
-            raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Only photos, PDF and short videos can be attached")
+            raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Only photos, PDF and videos can be attached")
         data = await upload.read(MAX_FILE_BYTES + 1)
         await upload.close()
         if not data:
             continue
         if len(data) > MAX_FILE_BYTES:
-            raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "Each file must be 8 MB or smaller")
-        if not content_matches_mime(data, mime):
+            raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"Each file must be {MAX_FILE_BYTES // (1024 * 1024)} MB or smaller")
+        if not _looks_like(data, mime):
             raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "A file does not look like what its name says")
         total += len(data)
         if total > MAX_TOTAL_BYTES:
-            raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "The files are too large together (20 MB max)")
+            raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, f"The files are too large together ({MAX_TOTAL_BYTES // (1024 * 1024)} MB max)")
         out.append((name[:200], mime, data))
     return out
+
+
+def _looks_like(data: bytes, mime: str) -> bool:
+    # QuickTime and 3GP are MP4-family containers: an 'ftyp' box right after the 4-byte size.
+    if mime in ("video/quicktime", "video/3gpp"):
+        return len(data) >= 12 and data[4:8] == b"ftyp"
+    return content_matches_mime(data, mime)
 
 
 def _find(db: Session, code: str) -> Complaint | None:

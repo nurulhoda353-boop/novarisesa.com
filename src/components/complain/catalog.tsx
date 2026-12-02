@@ -63,7 +63,7 @@ const CatalogContext = createContext<CatalogValue | null>(null);
 export function CatalogProvider({ children }: { children: React.ReactNode }) {
   const [categories, setCategories] = useState<PublicCategory[]>([]);
   const [sites, setSites] = useState<PublicSite[]>([]);
-  const [limits, setLimits] = useState({ max_files: 5, max_file_mb: 8 });
+  const [limits, setLimits] = useState({ max_files: 5, max_file_mb: 25 });
   const [loaded, setLoaded] = useState(false);
   const [tick, setTick] = useState(0);
 

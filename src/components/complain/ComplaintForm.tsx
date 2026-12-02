@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, CheckCircle2, Copy, MessageCircle, Send } from "lucide-react";
+import { Check, CheckCircle2, Copy, MessageCircle, Paperclip, Send, X } from "lucide-react";
 import { ApiError, pub } from "./api";
 import { CatalogProvider, useCatalog } from "./catalog";
+import { formatBytes } from "./format";
 import { useI18n } from "./i18n";
 import { useToast } from "./toast";
 
@@ -13,7 +14,7 @@ const WHATSAPP = "966545009222";
 /** The whole complaint: five simple things, one page. */
 function Form() {
   const { t, lang, pick } = useI18n();
-  const { categories, sites, loaded } = useCatalog();
+  const { categories, sites, limits, loaded } = useCatalog();
   const toast = useToast();
   const [category, setCategory] = useState("");
   const [siteCode, setSiteCode] = useState("");
@@ -26,6 +27,8 @@ function Form() {
   const [code, setCode] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [honey, setHoney] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   // A QR code printed for one site opens the form with that site already chosen.
   useEffect(() => {
@@ -60,7 +63,7 @@ function Form() {
           source: params.get("src") === "qr" ? "qr" : "web",
           website: honey || null,
         },
-        [],
+        files,
       );
       setCode(result.tracking_code);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -115,6 +118,7 @@ function Form() {
               setCategory("");
               setAgainst("");
               setDescription("");
+              setFiles([]);
               setErrors({});
             }}
           >
@@ -167,6 +171,44 @@ function Form() {
         <textarea className={errors.description ? "invalid" : ""} rows={5} value={description} onChange={(e) => { setDescription(e.target.value); setErrors({ ...errors, description: false }); }} maxLength={6000} />
         {errors.description && <span className="err">{t("err_desc")}</span>}
       </label>
+
+      <div className="field">
+        {t("s_files")}
+        <button type="button" className="btn" style={{ justifyContent: "flex-start" }} onClick={() => fileRef.current?.click()}>
+          <Paperclip size={16} /> {t("f_add_files")}
+        </button>
+        <span className="hint">{t("f_files_hint", { n: limits.max_files, mb: limits.max_file_mb })}</span>
+        <input
+          ref={fileRef}
+          type="file"
+          hidden
+          multiple
+          accept="image/*,video/*,application/pdf"
+          onChange={(e) => {
+            const picked = Array.from(e.target.files ?? []);
+            e.target.value = "";
+            const big = picked.find((f) => f.size > limits.max_file_mb * 1024 * 1024);
+            if (big) {
+              toast.show(`${big.name}: max ${limits.max_file_mb} MB`, true);
+              return;
+            }
+            setFiles((prev) => [...prev, ...picked].slice(0, limits.max_files));
+          }}
+        />
+        {files.length > 0 && (
+          <div className="row" style={{ gap: 8 }}>
+            {files.map((f, i) => (
+              <span className="file-chip" key={`${f.name}-${i}`}>
+                <span>{f.name}</span>
+                <small className="muted">{formatBytes(f.size)}</small>
+                <button type="button" onClick={() => setFiles((prev) => prev.filter((_, idx) => idx !== i))} aria-label="Remove">
+                  <X size={14} />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="stack" style={{ gap: 10 }}>
         {!anonymous && (
