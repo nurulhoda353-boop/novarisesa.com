@@ -4,15 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Activity,
   Bell,
-  BarChart3,
-  ClipboardCheck,
   ExternalLink,
   FilePlus2,
-  FileBarChart,
   Inbox,
-  KanbanSquare,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -77,27 +72,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   const groups: { title: string; items: { href: string; label: string; icon: typeof Inbox; badge?: number; hot?: boolean; show?: boolean }[] }[] = [
     {
-      title: "Workspace",
+      title: "",
       items: [
-        { href: "/staff", label: "Overview", icon: LayoutDashboard },
-        { href: "/staff/cases", label: "Cases", icon: Inbox, badge: note?.new_unassigned, hot: true },
-        { href: "/staff/board", label: "Board", icon: KanbanSquare },
-        { href: "/staff/actions", label: "Corrective actions", icon: ClipboardCheck },
-      ],
-    },
-    {
-      title: "Analyse",
-      items: [
-        { href: "/staff/insights", label: "Insights", icon: BarChart3 },
-        { href: "/staff/reports", label: "Reports", icon: FileBarChart, show: canAdmin },
-      ],
-    },
-    {
-      title: "Tools",
-      items: [
-        { href: "/staff/new", label: "Record a complaint", icon: FilePlus2, show: canManage },
-        { href: "/staff/qr", label: "QR codes & posters", icon: QrCode },
-        { href: "/staff/activity", label: "Activity log", icon: Activity, show: canAdmin },
+        { href: "/staff", label: "Dashboard", icon: LayoutDashboard },
+        { href: "/staff/cases", label: "Complaints", icon: Inbox, badge: note?.new_unassigned, hot: true },
+        { href: "/staff/qr", label: "QR & posters", icon: QrCode },
         { href: "/staff/settings", label: "Settings", icon: Settings },
       ],
     },
@@ -111,10 +90,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/novarise-white.png" alt="NOVARISE" />
           </div>
-          <div className="brand-sub">Complaint management</div>
+          <div className="brand-sub">Worker complaints</div>
           {groups.map((group) => (
             <div key={group.title}>
-              <div className="nav-group">{group.title}</div>
+              {group.title && <div className="nav-group">{group.title}</div>}
               <nav className="nav">
                 {group.items
                   .filter((item) => item.show !== false)

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, CheckCircle2, Copy, MessageCircle, Paperclip, Send, X } from "lucide-react";
 import { ApiError, pub } from "./api";
 import { CatalogProvider, useCatalog } from "./catalog";
+import { prepareFile } from "./compress";
 import { formatBytes } from "./format";
 import { useI18n } from "./i18n";
 import { useToast } from "./toast";
@@ -28,6 +29,8 @@ function Form() {
   const [copied, setCopied] = useState(false);
   const [honey, setHoney] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  const [sizes, setSizes] = useState<Record<string, number>>({});
+  const [working, setWorking] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   // A QR code printed for one site opens the form with that site already chosen.
@@ -184,17 +187,31 @@ function Form() {
           hidden
           multiple
           accept="image/*,video/*,application/pdf"
-          onChange={(e) => {
+          onChange={async (e) => {
             const picked = Array.from(e.target.files ?? []);
             e.target.value = "";
-            const big = picked.find((f) => f.size > limits.max_file_mb * 1024 * 1024);
-            if (big) {
-              toast.show(`${big.name}: max ${limits.max_file_mb} MB`, true);
-              return;
+            setWorking(0);
+            try {
+              for (const original of picked) {
+                try {
+                  const prepared = await prepareFile(original, limits.max_file_mb * 1024 * 1024, (fraction) => setWorking(fraction));
+                  setSizes((prev) => ({ ...prev, [prepared.file.name + prepared.file.size]: prepared.originalSize }));
+                  setFiles((prev) => [...prev, prepared.file].slice(0, limits.max_files));
+                } catch {
+                  toast.show(`${original.name}: ${t("s_toobig")}`, true);
+                }
+              }
+            } finally {
+              setWorking(null);
             }
-            setFiles((prev) => [...prev, ...picked].slice(0, limits.max_files));
           }}
         />
+        {working !== null && (
+          <div className="alert info" role="status">
+            {t("s_compress")}
+            {working > 0 ? ` ${Math.round(working * 100)}%` : ""}
+          </div>
+        )}
         {files.length > 0 && (
           <div className="row" style={{ gap: 8 }}>
             {files.map((f, i) => (
@@ -229,7 +246,7 @@ function Form() {
         <input tabIndex={-1} autoComplete="off" value={honey} onChange={(e) => setHoney(e.target.value)} />
       </div>
 
-      <button className="btn gold lg" disabled={busy}>
+      <button className="btn gold lg" disabled={busy || working !== null}>
         <Send size={18} /> {busy ? t("btn_sending") : t("btn_send")}
       </button>
     </form>

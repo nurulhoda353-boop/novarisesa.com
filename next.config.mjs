@@ -5,6 +5,8 @@ const contentSecurityPolicy = [
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${API_ORIGIN}`,
+  // blob: lets the complaint form read a worker's video locally to shrink it before uploading.
+  "media-src 'self' blob:",
   "font-src 'self' data:",
   `connect-src 'self' ${API_ORIGIN}`,
   "frame-src https://www.openstreetmap.org",

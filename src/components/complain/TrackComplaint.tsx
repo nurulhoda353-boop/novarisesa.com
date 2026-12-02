@@ -7,6 +7,7 @@ import { AlertTriangle, CheckCircle2, Clock, FileUp, KeyRound, MessageSquare, Ro
 import { useToast } from "./toast";
 import { ApiError, pub } from "./api";
 import { fmtDateTime, formatBytes } from "./format";
+import { prepareFile } from "./compress";
 import { useI18n } from "./i18n";
 import type { Status, TrackView } from "./types";
 
@@ -50,6 +51,7 @@ function Track() {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [reopening, setReopening] = useState(false);
+  const [compressing, setCompressing] = useState(false);
   const [reason, setReason] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const activeCode = useRef("");
@@ -243,10 +245,10 @@ function Track() {
                     <button className="btn" type="button" onClick={() => fileRef.current?.click()}>
                       <FileUp size={16} /> {t("f_add_files")}
                     </button>
-                    <input ref={fileRef} type="file" hidden multiple accept="image/*,video/mp4,video/webm,application/pdf" onChange={(e) => { setFiles((prev) => [...prev, ...Array.from(e.target.files ?? [])].slice(0, 5)); e.target.value = ""; }} />
+                    <input ref={fileRef} type="file" hidden multiple accept="image/*,video/*,application/pdf" onChange={async (e) => { const picked = Array.from(e.target.files ?? []); e.target.value = ""; setCompressing(true); for (const original of picked) { try { const prepared = await prepareFile(original, 25 * 1024 * 1024); setFiles((prev) => [...prev, prepared.file].slice(0, 5)); } catch { toast.show(`${original.name}: ${t("s_toobig")}`, true); } } setCompressing(false); }} />
                     <button
                       className="btn primary"
-                      disabled={busy || reply.trim().length < 2}
+                      disabled={busy || compressing || reply.trim().length < 2}
                       onClick={() =>
                         void run(
                           () => pub.reply(activeCode.current, reply, files),

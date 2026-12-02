@@ -6,13 +6,13 @@ export const BOARD_COLUMNS: Status[] = ["new", "in_review", "investigating", "aw
 
 export const STATUS: Record<Status, { label: string; tone: string; hint: string }> = {
   new: { label: "New", tone: "blue", hint: "Just received, nobody has looked at it yet" },
-  in_review: { label: "In review", tone: "violet", hint: "A handler is reading and checking the facts" },
-  investigating: { label: "Investigating", tone: "amber", hint: "Gathering evidence, speaking to people" },
+  in_review: { label: "In progress", tone: "violet", hint: "Management is looking into it" },
+  investigating: { label: "In progress", tone: "violet", hint: "Management is looking into it" },
   awaiting_reporter: { label: "Waiting for worker", tone: "orange", hint: "We asked the worker a question" },
-  action_pending: { label: "Action in progress", tone: "teal", hint: "Corrective actions are being carried out" },
+  action_pending: { label: "Action pending", tone: "teal", hint: "An action has been decided and is being done" },
   resolved: { label: "Resolved", tone: "green", hint: "An outcome has been reached" },
   closed: { label: "Closed", tone: "gray", hint: "Finished and filed" },
-  rejected: { label: "No action", tone: "slate", hint: "Not valid, duplicate or outside scope" },
+  rejected: { label: "Rejected", tone: "slate", hint: "Not valid or no action possible" },
 };
 
 export const PRIORITY: Record<Priority, { label: string; tone: string; rank: number }> = {
@@ -23,12 +23,12 @@ export const PRIORITY: Record<Priority, { label: string; tone: string; rank: num
 };
 
 export const OUTCOMES: Record<string, string> = {
-  substantiated: "Substantiated",
-  partially_substantiated: "Partly substantiated",
-  unsubstantiated: "Not substantiated",
+  substantiated: "Worker is right",
+  partially_substantiated: "Partly right",
+  unsubstantiated: "Not proven",
   no_action_needed: "No action needed",
-  referred: "Referred elsewhere",
-  withdrawn: "Withdrawn by worker",
+  referred: "Passed to someone else",
+  withdrawn: "Worker withdrew it",
 };
 
 export const SOURCES: Record<string, string> = {
@@ -92,3 +92,8 @@ export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export function titleCase(value: string): string {
   return value.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
+
+/** The only choices management sees when changing a complaint's status. */
+export const SIMPLE_STATUSES: Status[] = ["new", "in_review", "resolved", "rejected"];
+export const PROGRESS_STATUSES = "in_review,investigating,awaiting_reporter,action_pending";
+export const DONE_STATUSES_CSV = "resolved,closed,rejected";
