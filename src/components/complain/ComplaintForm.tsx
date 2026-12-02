@@ -1,0 +1,203 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Check, CheckCircle2, Copy, MessageCircle, Send } from "lucide-react";
+import { ApiError, pub } from "./api";
+import { CatalogProvider, useCatalog } from "./catalog";
+import { useI18n } from "./i18n";
+import { useToast } from "./toast";
+
+const WHATSAPP = "966545009222";
+
+/** The whole complaint: five simple things, one page. */
+function Form() {
+  const { t, lang, pick } = useI18n();
+  const { categories, sites, loaded } = useCatalog();
+  const toast = useToast();
+  const [category, setCategory] = useState("");
+  const [siteCode, setSiteCode] = useState("");
+  const [against, setAgainst] = useState("");
+  const [description, setDescription] = useState("");
+  const [name, setName] = useState("");
+  const [anonymous, setAnonymous] = useState(false);
+  const [errors, setErrors] = useState<Record<string, boolean>>({});
+  const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [honey, setHoney] = useState("");
+
+  // A QR code printed for one site opens the form with that site already chosen.
+  useEffect(() => {
+    const preset = new URLSearchParams(window.location.search).get("site");
+    if (preset && sites.some((s) => s.code === preset)) setSiteCode(preset);
+  }, [sites]);
+
+  const site = sites.find((s) => s.code === siteCode);
+
+  async function send(event: React.FormEvent) {
+    event.preventDefault();
+    const next = {
+      category: !category,
+      site: !siteCode,
+      description: description.trim().length < 10,
+      name: !anonymous && name.trim().length < 2,
+    };
+    setErrors(next);
+    if (Object.values(next).some(Boolean)) return;
+    setBusy(true);
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const result = await pub.submit(
+        {
+          visibility: anonymous ? "anonymous" : "named",
+          reporter_name: anonymous ? null : name,
+          language: lang,
+          site_code: siteCode === "__other" ? null : siteCode,
+          category,
+          description,
+          accused_name: against || null,
+          source: params.get("src") === "qr" ? "qr" : "web",
+          website: honey || null,
+        },
+        [],
+      );
+      setCode(result.tracking_code);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (error) {
+      toast.show(error instanceof ApiError ? error.message : "Could not send. Please try again.", true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (code) {
+    return (
+      <div className="card" style={{ textAlign: "center", padding: 28 }}>
+        <div className="success-badge">
+          <CheckCircle2 size={40} />
+        </div>
+        <h2 data-tr="" style={{ fontSize: 26 }}>{t("done_title")}</h2>
+        <p className="muted" style={{ marginTop: 4 }}>{t("done_sub")}</p>
+        <div className="code-box" style={{ marginTop: 18 }}>
+          <div style={{ color: "#a9bbe0", fontWeight: 600 }}>{t("done_code")}</div>
+          <div className="code" data-testid="tracking-code">{code}</div>
+          <button
+            className="btn gold"
+            type="button"
+            onClick={() => {
+              void navigator.clipboard?.writeText(code).then(() => {
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+              });
+            }}
+          >
+            {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? t("done_copied") : t("done_copy")}
+          </button>
+        </div>
+        <div className="alert warn" style={{ marginTop: 16, textAlign: "start" }}>{t("done_warn")}</div>
+        <a
+          className="btn lg"
+          style={{ marginTop: 16, width: "100%", background: "#12805c", borderColor: "#12805c", color: "#fff" }}
+          href={`https://wa.me/${WHATSAPP}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <MessageCircle size={18} /> {t("s_wa")}
+        </a>
+        <div className="row" style={{ justifyContent: "center", marginTop: 14 }}>
+          <Link href={`/complain/track?code=${encodeURIComponent(code)}`} className="btn primary">{t("done_track")}</Link>
+          <button
+            className="btn"
+            type="button"
+            onClick={() => {
+              setCode(null);
+              setCategory("");
+              setAgainst("");
+              setDescription("");
+              setErrors({});
+            }}
+          >
+            {t("done_again")}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form className="card stack" style={{ padding: 28, gap: 18 }} onSubmit={send} noValidate>
+      {!loaded && <div className="skeleton" style={{ height: 52 }} />}
+
+      <label className="field">
+        <span>{t("s_cat")} <span className="req">*</span></span>
+        <select className={errors.category ? "invalid" : ""} value={category} onChange={(e) => { setCategory(e.target.value); setErrors({ ...errors, category: false }); }}>
+          <option value="">{t("s_pick")}</option>
+          {categories.map((c) => (
+            <option key={c.key} value={c.key}>{pick(c.labels, c.key)}</option>
+          ))}
+        </select>
+        {errors.category && <span className="err">{t("err_required")}</span>}
+      </label>
+
+      <label className="field">
+        <span>{t("f_site")} <span className="req">*</span></span>
+        <select className={errors.site ? "invalid" : ""} value={siteCode} onChange={(e) => { setSiteCode(e.target.value); setErrors({ ...errors, site: false }); }}>
+          <option value="">{t("s_pick")}</option>
+          {sites.map((s) => (
+            <option key={s.code} value={s.code}>{s.name}</option>
+          ))}
+          <option value="__other">{t("s_other")}</option>
+        </select>
+        {errors.site && <span className="err">{t("err_required")}</span>}
+      </label>
+
+      <label className="field">
+        {t("s_who")}
+        <input value={against} onChange={(e) => setAgainst(e.target.value)} list="complaint-people" maxLength={160} />
+        <datalist id="complaint-people">
+          {(site?.coordinators ?? []).map((n) => (
+            <option key={n} value={n} />
+          ))}
+        </datalist>
+      </label>
+
+      <label className="field">
+        <span>{t("s_what")} <span className="req">*</span></span>
+        <textarea className={errors.description ? "invalid" : ""} rows={5} value={description} onChange={(e) => { setDescription(e.target.value); setErrors({ ...errors, description: false }); }} maxLength={6000} />
+        {errors.description && <span className="err">{t("err_desc")}</span>}
+      </label>
+
+      <div className="stack" style={{ gap: 10 }}>
+        {!anonymous && (
+          <label className="field">
+            <span>{t("s_name")} <span className="req">*</span></span>
+            <input className={errors.name ? "invalid" : ""} value={name} onChange={(e) => { setName(e.target.value); setErrors({ ...errors, name: false }); }} maxLength={160} autoComplete="name" />
+            {errors.name && <span className="err">{t("err_name")}</span>}
+          </label>
+        )}
+        <label className="toggle">
+          <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
+          <span className="track" />
+          {t("s_anon")}
+        </label>
+      </div>
+
+      <div className="honey" aria-hidden>
+        <input tabIndex={-1} autoComplete="off" value={honey} onChange={(e) => setHoney(e.target.value)} />
+      </div>
+
+      <button className="btn gold lg" disabled={busy}>
+        <Send size={18} /> {busy ? t("btn_sending") : t("btn_send")}
+      </button>
+    </form>
+  );
+}
+
+export function ComplaintForm() {
+  return (
+    <CatalogProvider>
+      <Form />
+    </CatalogProvider>
+  );
+}
