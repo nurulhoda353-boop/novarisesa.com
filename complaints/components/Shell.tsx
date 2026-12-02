@@ -31,9 +31,9 @@ import { initials } from "@/lib/format";
 import type { Notifications } from "@/lib/types";
 
 function useTheme(): [string, () => void] {
-  const [theme, setTheme] = useState("light");
+  const [theme, setTheme] = useState("dark");
   useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
   }, []);
   const toggle = useCallback(() => {
     const next = theme === "dark" ? "light" : "dark";
