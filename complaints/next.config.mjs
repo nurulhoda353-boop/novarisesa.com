@@ -21,6 +21,17 @@ const nextConfig = {
   outputFileTracingRoot: process.cwd(),
   poweredByHeader: false,
   agentRules: false,
+  // The worker-facing form lives on the main website (novarisesa.com/complain); this domain is the
+  // management dashboard, so its front door is the staff sign-in.
+  async rewrites() {
+    return [{ source: "/", destination: "/staff" }];
+  },
+  async redirects() {
+    return [
+      { source: "/submit", destination: "https://novarisesa.com/complain", permanent: false },
+      { source: "/track", destination: "https://novarisesa.com/complain/track", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {

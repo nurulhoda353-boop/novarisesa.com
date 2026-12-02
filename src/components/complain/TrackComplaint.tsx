@@ -4,12 +4,11 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertTriangle, CheckCircle2, Clock, FileUp, KeyRound, MessageSquare, RotateCcw, Search, Send, Star, X } from "lucide-react";
-import { PublicTop } from "@/components/PublicShell";
-import { useToast } from "@/components/ui";
-import { ApiError, pub } from "@/lib/api";
-import { fmtDateTime, formatBytes } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import type { Status, TrackView } from "@/lib/types";
+import { useToast } from "./toast";
+import { ApiError, pub } from "./api";
+import { fmtDateTime, formatBytes } from "./format";
+import { useI18n } from "./i18n";
+import type { Status, TrackView } from "./types";
 
 const STATUS_TONE: Record<Status, string> = {
   new: "blue",
@@ -29,7 +28,7 @@ function stageOf(status: Status): number {
   return 1;
 }
 
-export default function TrackPage() {
+export function TrackComplaint() {
   return (
     <Suspense fallback={<div className="center-note">…</div>}>
       <Track />
@@ -64,7 +63,7 @@ function Track() {
         activeCode.current = value;
         setView(result);
         // Keep the secret code out of the address bar and browser history once it has been used.
-        if (params.get("code")) router.replace("/track");
+        if (params.get("code")) router.replace("/complain/track");
       } catch (err) {
         setView(null);
         setError(err instanceof ApiError ? err.message : "Something went wrong");
@@ -99,15 +98,14 @@ function Track() {
   };
 
   return (
-    <div className="pub">
-      <PublicTop solid />
+    <div>
       <div className="wizard">
         {!view && (
           <div className="wiz-card">
             <div className="success-badge" style={{ background: "var(--gold-soft)", color: "#9a6b07" }}>
               <KeyRound size={34} />
             </div>
-            <h2 style={{ textAlign: "center" }}>{t("trk_title")}</h2>
+            <h2 data-tr="" style={{ textAlign: "center" }}>{t("trk_title")}</h2>
             <p className="sub" style={{ textAlign: "center" }}>
               {t("trk_sub")}
             </p>
@@ -138,7 +136,7 @@ function Track() {
               </button>
             </form>
             <p style={{ textAlign: "center", marginTop: 18 }}>
-              <Link href="/submit" className="btn ghost">
+              <Link href="/complain#complaint-form" className="btn ghost">
                 {t("cta_submit")}
               </Link>
             </p>
@@ -159,7 +157,7 @@ function Track() {
                   {t(`st_${view.status}`)}
                 </span>
               </div>
-              <h2 style={{ marginTop: 14, fontSize: 21 }}>{view.subject || pick(view.category_labels, view.category)}</h2>
+              <h2 data-tr="" style={{ marginTop: 14, fontSize: 21 }}>{view.subject || pick(view.category_labels, view.category)}</h2>
               <p className="muted sm">
                 {pick(view.category_labels, view.category)}
                 {view.site_name ? ` · ${view.site_name}` : ""} · {t("trk_opened")} {fmtDateTime(view.created_at)}

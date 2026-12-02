@@ -110,7 +110,7 @@ export default function QrPage() {
 
           <div className="card stack sm">
             <h3>Other ways in</h3>
-            <div className="row between"><span className="muted">Track a complaint</span><button className="btn sm ghost" onClick={() => copy(`${link.split("/submit")[0]}/track`, "track")}>{copied === "track" ? <Check size={14} /> : <Copy size={14} />} Copy link</button></div>
+            <div className="row between"><span className="muted">Track a complaint</span><button className="btn sm ghost" onClick={() => copy("https://novarisesa.com/complain/track", "track")}>{copied === "track" ? <Check size={14} /> : <Copy size={14} />} Copy link</button></div>
             <div className="row between"><span className="muted">WhatsApp to management</span><b dir="ltr">{WHATSAPP_DISPLAY}</b></div>
           </div>
         </div>

@@ -4,13 +4,12 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, Copy, EyeOff, FileUp, Lock, Printer, Send, ShieldAlert, UserRound, X } from "lucide-react";
-import { PublicTop } from "@/components/PublicShell";
-import { CatalogProvider, CategoryIcon, useCatalog } from "@/components/catalog";
-import { useToast } from "@/components/ui";
-import { ApiError, pub } from "@/lib/api";
-import { useI18n } from "@/lib/i18n";
-import { formatBytes, isoDay } from "@/lib/format";
-import type { Visibility } from "@/lib/types";
+import { CatalogProvider, CategoryIcon, useCatalog } from "./catalog";
+import { useToast } from "./toast";
+import { ApiError, pub } from "./api";
+import { useI18n } from "./i18n";
+import { formatBytes, isoDay } from "./format";
+import type { Visibility } from "./types";
 
 const ROLES = ["coordinator", "supervisor", "foreman", "camp_boss", "driver", "colleague", "company", "other"];
 const STEPS = 5;
@@ -61,7 +60,7 @@ const EMPTY: Form = {
   website: "",
 };
 
-export default function SubmitPage() {
+export function ComplaintWizard() {
   return (
     <CatalogProvider>
       <Suspense fallback={<div className="center-note">…</div>}>
@@ -190,14 +189,13 @@ function Wizard() {
 
   if (code) {
     return (
-      <div className="pub">
-        <PublicTop solid />
-        <div className="wizard">
+      <div>
+        <div className="wizard" id="complaint-form">
           <div className="wiz-card" style={{ textAlign: "center" }}>
             <div className="success-badge">
               <CheckCircle2 size={42} />
             </div>
-            <h2 style={{ fontSize: 28 }}>{t("done_title")}</h2>
+            <h2 data-tr="" style={{ fontSize: 28 }}>{t("done_title")}</h2>
             <p className="sub">{t("done_sub")}</p>
             <div className="code-box">
               <div style={{ color: "#a9bbe0", fontWeight: 600 }}>{t("done_code")}</div>
@@ -226,7 +224,7 @@ function Wizard() {
               {t("done_warn")}
             </div>
             <div className="row" style={{ justifyContent: "center", marginTop: 22 }}>
-              <Link href={`/track?code=${encodeURIComponent(code)}`} className="btn primary lg">
+              <Link href={`/complain/track?code=${encodeURIComponent(code)}`} className="btn primary lg">
                 {t("done_track")}
               </Link>
               <button
@@ -249,9 +247,8 @@ function Wizard() {
 
   const titles = ["", t("s1_t"), t("s2_t"), t("s3_t"), t("s4_t"), t("s5_t")];
   return (
-    <div className="pub">
-      <PublicTop solid />
-      <div className="wizard">
+    <div>
+      <div className="wizard" id="complaint-form">
         <div className="wiz-card" key={step}>
           <div className="wiz-progress" aria-hidden>
             {Array.from({ length: STEPS }, (_, i) => (
@@ -261,7 +258,7 @@ function Wizard() {
           <div className="wiz-step">
             {t("step")} {step} {t("of")} {STEPS}
           </div>
-          <h2>{titles[step]}</h2>
+          <h2 data-tr="">{titles[step]}</h2>
           {step === 1 && <p className="sub">{t("s1_d")}</p>}
           {step === 5 && <p className="sub">{t("review_note")}</p>}
           {step !== 1 && step !== 5 && <div style={{ height: 14 }} />}

@@ -145,7 +145,7 @@ function Login({ onSignedIn }: { onSignedIn: (session: Session) => void }) {
           {busy ? "Signing in…" : "Sign in"}
         </button>
         <p className="muted sm" style={{ textAlign: "center" }}>
-          Workers do not sign in. They use the public complaint form.
+          Workers do not sign in. They use the form at novarisesa.com/complain.
         </p>
       </form>
     </div>

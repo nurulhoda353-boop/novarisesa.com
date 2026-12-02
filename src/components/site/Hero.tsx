@@ -130,9 +130,7 @@ export function Hero() {
               </MagneticButton>
               {/* Workers' direct line to management - opens the complaint form on complaints.novarisesa.com. */}
               <MagneticButton
-                href="https://complaints.novarisesa.com/submit"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="/complain"
                 {...{ "data-cursor-label": "Complaint" }}
                 className="group rounded-full border border-white/35 bg-white/10 px-7 py-4 text-sm font-semibold text-white backdrop-blur-md hover:bg-white/20"
               >

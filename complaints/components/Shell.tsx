@@ -129,7 +129,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </div>
           ))}
           <div style={{ marginTop: 14 }}>
-            <a href="/" target="_blank" rel="noopener noreferrer" className="nav" style={{ display: "block" }}>
+            <a href="https://novarisesa.com/complain" target="_blank" rel="noopener noreferrer" className="nav" style={{ display: "block" }}>
               <span style={{ display: "flex", gap: 12, padding: "10px 12px", color: "#8da1c9", alignItems: "center" }}>
                 <ExternalLink size={16} /> Public complaint form
               </span>

@@ -5,11 +5,11 @@ import { FileUp, MessageCircle, ScanLine, Search } from "lucide-react";
 import { LANGS, translate } from "@/lib/i18n";
 import type { Lang } from "@/lib/types";
 
-export const PUBLIC_URL = process.env.NEXT_PUBLIC_PUBLIC_URL ?? "https://complaints.novarisesa.com";
+export const PUBLIC_URL = process.env.NEXT_PUBLIC_PUBLIC_URL ?? "https://novarisesa.com";
 export const WHATSAPP_DISPLAY = "054 500 9222";
 
 export function complaintLink(siteCode?: string): string {
-  return `${PUBLIC_URL}/submit?src=qr${siteCode ? `&site=${encodeURIComponent(siteCode)}` : ""}`;
+  return `${PUBLIC_URL}/complain?src=qr${siteCode ? `&site=${encodeURIComponent(siteCode)}` : ""}`;
 }
 
 /** A4 poster, 794 x 1123 px (96 dpi). The wrapper that previews or prints it scales it. */
@@ -75,7 +75,7 @@ export function Poster({ lang, link, siteName }: { lang: Lang | "multi"; link: s
           </div>
         </div>
         <div className="poster-note">{t("footer_note")}</div>
-        <div className="poster-url" dir="ltr">{link.replace(/^https?:\/\//, "").replace(/\?.*$/, "")}</div>
+        <div className="poster-url" dir="ltr">{link.replace(/^https?:\/\/(www\.)?/, "").replace(/\?.*$/, "")}</div>
       </div>
     </div>
   );

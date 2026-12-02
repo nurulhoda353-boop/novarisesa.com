@@ -1,14 +1,18 @@
 # Worker Complaint Portal (complaints.novarisesa.com)
 
-A direct, confidential line from every NOVARISE worker to management. Workers submit a complaint (web form or
-QR code), get a private tracking code, and follow the case until it is solved. Management handles cases in a
-staff dashboard at `/staff`.
+A direct, confidential line from every NOVARISE worker to management. It has two halves on two domains:
+
+* **novarisesa.com/complain** (main website, `src/views/ComplainView.tsx`, `src/components/complain/`): the worker
+  form, the QR code and the tracking page (`/complain/track`). Styled with the site's own header, footer and hero.
+* **complaints.novarisesa.com** (`complaints/`): sign in, then the management dashboard (the root opens the
+  staff sign-in; the old `/submit` and `/track` redirect to the main site).
 
 ## Pieces
 
 | Part | Where |
 | --- | --- |
-| Frontend (Next.js, port 3004 in Docker, 4004 for dev) | `complaints/` |
+| Management dashboard (Next.js, port 3004 in Docker, 4004 for dev) | `complaints/` |
+| Worker form and tracking on the main site | `app/complain/`, `src/components/complain/`, scoped styles `src/styles/complain.css` (generated: every rule is prefixed `.cx` so nothing leaks into the site) |
 | Public API (no sign-in) | `backend/app/api/routes/complaints_public.py`, prefix `/complaints/public` |
 | Staff API (cookie auth, permission checked) | `backend/app/api/routes/complaints.py`, `complaints_team.py` |
 | Rules (SLA clocks, statuses, statistics) | `backend/app/services/complaints_core.py` |
@@ -18,9 +22,10 @@ staff dashboard at `/staff`.
 
 ## Public flow
 
-`/` landing, `/submit` five-step form (English, Bangla, Hindi, Urdu, Arabic; RTL for the last two),
-`/submit?src=qr&site=<code>` pre-selects a site, `/track` follow-up by code. The homepage of
-novarisesa.com has a "Submit a Complaint" button in the hero that opens `/submit`.
+`novarisesa.com/complain` five-step form (English, Bangla, Hindi, Urdu, Arabic; RTL for the last two, applied only
+inside the form block), `?src=qr&site=<code>` pre-selects a site, `/complain/track` follow-up by code. The homepage
+has a "Submit a Complaint" button in the hero that opens `/complain`. The poster QR codes encode
+`https://novarisesa.com/complain?src=qr`.
 
 Privacy choices a worker makes: **named**, **confidential** (only complaints admins see who), **anonymous**
 (no name, phone or ID is stored). No IP address or device detail is stored on a complaint. Evidence is kept in
@@ -39,8 +44,8 @@ the handler the case is assigned to. Opening a confidential identity is logged o
 2. Coolify: new application, public repo `nurulhoda353-boop/novarisesa.com`, branch `main`, build pack
    Dockerfile, base directory `/complaints`, port `3004`, domain `https://complaints.novarisesa.com`,
    health check `/api/health` on host `127.0.0.1` port `3004`.
-3. API (`novarise-api`) environment: add `https://complaints.novarisesa.com` to `CORS_ORIGINS`
-   (staff sign-in uses the shared `.novarisesa.com` cookie, so `COOKIE_DOMAIN` already covers it).
+3. API (`novarise-api`) environment: `CORS_ORIGINS` must contain `https://complaints.novarisesa.com` (staff
+   sign-in, shared `.novarisesa.com` cookie) and `https://novarisesa.com` (the public form; already there).
 4. Redeploy the API (runs the migration and `app.bootstrap`, which creates the roles, permissions, topics
    and starter sites) and then the new app. Redeploy the main site for the homepage button.
 5. Give people access: Settings -> Team in the portal (Super Admin), or any dashboard Super Admin/Admin

@@ -20,6 +20,7 @@ const staticPaths = [
   "/careers",
   "/contact",
   "/rfq",
+  "/complain",
 ];
 
 const bundled: Record<Collection, PublicItem[]> = {
