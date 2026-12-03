@@ -17,8 +17,8 @@ function Form() {
   const { t, lang, pick } = useI18n();
   const { categories, sites, limits, loaded } = useCatalog();
   const toast = useToast();
-  const [category, setCategory] = useState("");
-  const [siteCode, setSiteCode] = useState("");
+  const [topicText, setTopicText] = useState("");
+  const [siteText, setSiteText] = useState("");
   const [against, setAgainst] = useState("");
   const [description, setDescription] = useState("");
   const [name, setName] = useState("");
@@ -36,16 +36,23 @@ function Form() {
   // A QR code printed for one site opens the form with that site already chosen.
   useEffect(() => {
     const preset = new URLSearchParams(window.location.search).get("site");
-    if (preset && sites.some((s) => s.code === preset)) setSiteCode(preset);
+    const found = sites.find((s) => s.code === preset);
+    if (found) setSiteText(found.name);
   }, [sites]);
 
-  const site = sites.find((s) => s.code === siteCode);
+  // Typing is the default; the lists only suggest. Whatever was typed is matched to a known topic/site,
+  // otherwise it is sent as written (topic "other" + the typed words, or a free-text place).
+  const norm = (v: string) => v.trim().toLowerCase();
+  const topicLabels = (c: (typeof categories)[number]) => [pick(c.labels, c.key), c.labels.en, c.key].filter(Boolean).map((v) => norm(String(v)));
+  const matchedCategory = categories.find((c) => topicLabels(c).includes(norm(topicText)));
+  const matchedSite = sites.find((s) => norm(s.name) === norm(siteText));
+  const site = matchedSite;
 
   async function send(event: React.FormEvent) {
     event.preventDefault();
     const next = {
-      category: !category,
-      site: !siteCode,
+      category: topicText.trim().length < 2,
+      site: siteText.trim().length < 2,
       description: description.trim().length < 10,
       name: !anonymous && name.trim().length < 2,
     };
@@ -59,8 +66,10 @@ function Form() {
           visibility: anonymous ? "anonymous" : "named",
           reporter_name: anonymous ? null : name,
           language: lang,
-          site_code: siteCode === "__other" ? null : siteCode,
-          category,
+          site_code: matchedSite?.code ?? null,
+          site_other: matchedSite ? null : siteText.trim(),
+          category: matchedCategory?.key ?? "other",
+          subject: matchedCategory ? null : topicText.trim().slice(0, 200),
           description,
           accused_name: against || null,
           source: params.get("src") === "qr" ? "qr" : "web",
@@ -118,7 +127,7 @@ function Form() {
             type="button"
             onClick={() => {
               setCode(null);
-              setCategory("");
+              setTopicText("");
               setAgainst("");
               setDescription("");
               setFiles([]);
@@ -134,28 +143,38 @@ function Form() {
 
   return (
     <form className="card stack" style={{ padding: 28, gap: 18 }} onSubmit={send} noValidate>
+      <a
+        className="btn lg"
+        style={{ width: "100%", background: "#12805c", borderColor: "#12805c", color: "#fff" }}
+        href={`https://wa.me/${WHATSAPP}`}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <MessageCircle size={18} /> {t("s_wa_top")}
+      </a>
+      <div className="muted" style={{ textAlign: "center", fontSize: 13, marginTop: -6 }}>{t("s_or_form")}</div>
+
       {!loaded && <div className="skeleton" style={{ height: 52 }} />}
 
       <label className="field">
         <span>{t("s_cat")} <span className="req">*</span></span>
-        <select className={errors.category ? "invalid" : ""} value={category} onChange={(e) => { setCategory(e.target.value); setErrors({ ...errors, category: false }); }}>
-          <option value="">{t("s_pick")}</option>
+        <input className={errors.category ? "invalid" : ""} value={topicText} list="complaint-topics" maxLength={160} placeholder={t("s_type")} onChange={(e) => { setTopicText(e.target.value); setErrors({ ...errors, category: false }); }} />
+        <datalist id="complaint-topics">
           {categories.map((c) => (
-            <option key={c.key} value={c.key}>{pick(c.labels, c.key)}</option>
+            <option key={c.key} value={pick(c.labels, c.key)} />
           ))}
-        </select>
+        </datalist>
         {errors.category && <span className="err">{t("err_required")}</span>}
       </label>
 
       <label className="field">
         <span>{t("f_site")} <span className="req">*</span></span>
-        <select className={errors.site ? "invalid" : ""} value={siteCode} onChange={(e) => { setSiteCode(e.target.value); setErrors({ ...errors, site: false }); }}>
-          <option value="">{t("s_pick")}</option>
+        <input className={errors.site ? "invalid" : ""} value={siteText} list="complaint-sites" maxLength={160} placeholder={t("s_type")} onChange={(e) => { setSiteText(e.target.value); setErrors({ ...errors, site: false }); }} />
+        <datalist id="complaint-sites">
           {sites.map((s) => (
-            <option key={s.code} value={s.code}>{s.name}</option>
+            <option key={s.code} value={s.name} />
           ))}
-          <option value="__other">{t("s_other")}</option>
-        </select>
+        </datalist>
         {errors.site && <span className="err">{t("err_required")}</span>}
       </label>
 
